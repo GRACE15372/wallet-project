@@ -1,0 +1,12 @@
+__pycache__/
+auth/_pycache__/
+dependencies/_pycache__/
+models/_pycache__/
+
+.env
+venv/
+venv1/
+
+database.db
+wallet.db
+
