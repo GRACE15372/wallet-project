@@ -10,6 +10,11 @@ load_dotenv()
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = os.getenv("ALGORITHM")
 
+OVERDRAFT_LIMIT = float(os.getenv("OVERDRAFT_LIMIT", 100.0))
+INTEREST_RATE = float(os.getenv("INTEREST_RATE", 1.5))
+
+EXCHANGE_RATE = os.getenv("EXCHANGE_RATE_URL")
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:

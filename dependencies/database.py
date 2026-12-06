@@ -23,19 +23,20 @@ def initialize_database():
         """
     )
 
-    # Create wallets table
-    # cursor.execute(
-    #     """
-    #     CREATE TABLE IF NOT EXISTS wallets (
-    #         wallet_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    #         user_id INTEGER NOT NULL,
-    #         balance REAL NOT NULL DEFAULT 0.0,
-    #         created_at TEXT NOT NULL,
-    #         updated_at TEXT,
-    #         FOREIGN KEY (user_id) REFERENCES users (user_id)
-    #     )
-    #     """
-    # )
+    # Create accounts table
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS accounts (
+            account_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            account_type TEXT NOT NULL,
+            balance REAL NOT NULL DEFAULT 0.0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT,
+            FOREIGN KEY (user_id) REFERENCES users (user_id)
+        )
+        """
+    )
 
     # # Create transactions table
     # cursor.execute(
