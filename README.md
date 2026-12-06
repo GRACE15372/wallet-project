@@ -4,11 +4,11 @@
 
 > Le but de ce projet est de mettre en pratique les éléments acquis tout au long du cours de développement avec le langage de programmation Python.
 
-### Formateur: Arnaud ADJIMON F.
+### 📚 Formateur: Arnaud ADJIMON F.
 
-### Organisme: QAVAA INNOVATE
+### 🏛️ Organisme: QAVAA INNOVATE
 
-## Contexte du Projet
+## 💡Contexte du Projet
 
 **Wallet project** est une API REST qui offre et simule les services d'un portefeuille numérique. Elle nous permet de créer un compte client, de lui ouvrir un compte bancaire numérique (soit courant ou épargne) et de gérer son portefeuille numérique (faire un dépôt ou un retrait, réaliser des transactions dont des virements entre plusieurs comptes).
 
@@ -45,7 +45,7 @@ Ce projet constitue la base sur laquelle vous devez appuyer pour développer les
 
 ---
 
-## 💻 Installation et Lancement
+## ⚙️ Installation et gestion des dépendances
 
 ### Pré-requis
 * Python 3.13.1 ou plus
