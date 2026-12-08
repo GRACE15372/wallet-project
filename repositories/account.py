@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from models.account import (
     Account,
@@ -11,6 +12,8 @@ from dependencies.helpers import OVERDRAFT_LIMIT, INTEREST_RATE
 from dependencies.exceptions import AccountNotFoundError, TransfertInvalideError
 from models.domain import Compte, CompteCourant, CompteEpargne, MontantInvalideError
 from services.exchange import get_rate
+
+logger = logging.getLogger(__name__)
 
 
 def _row_to_compte(row: dict) -> Compte:
@@ -186,6 +189,7 @@ def deposit_money(account_id: int, amount: float) -> Compte:
 
         _save_operation(conn, compte, "deposit", amount)
         conn.commit()
+        logger.info("Depot compte %s : +%s %s (solde=%s)", compte.account_id, amount, compte.devise, compte.solde)
         return compte
     except Exception:
         conn.rollback()
@@ -208,6 +212,7 @@ def withdraw_money(account_id: int, amount: float) -> Compte:
 
         _save_operation(conn, compte, "withdrawal", amount)
         conn.commit()
+        logger.info("Retrait compte %s : -%s %s (solde=%s)", compte.account_id, amount, compte.devise, compte.solde)
         return compte
     except Exception:
         conn.rollback()
@@ -258,6 +263,11 @@ def transfer_money(
             description or f"Virement du compte {from_account_id}",
         )
         conn.commit()
+        logger.info(
+            "Virement compte %s -> %s : %s %s => %s %s (taux=%s)",
+            source.account_id, destination.account_id,
+            amount, source.devise, montant_converti, destination.devise, taux,
+        )
         return source, destination, montant_converti
     except Exception:
         conn.rollback()

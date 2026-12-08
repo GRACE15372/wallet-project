@@ -12,3 +12,4 @@ wallet.db
 env/
 .pytest_cache/
 *.db
+logs/

@@ -2,8 +2,10 @@ from fastapi import FastAPI
 from routers.custom import router as custom_router
 from routers.account import router as account_router
 from dependencies.database import initialize_database
+from dependencies.logging_config import configure_logging
 from services.exchange import call_exchange_api
 
+configure_logging()
 initialize_database()
 
 app = FastAPI()

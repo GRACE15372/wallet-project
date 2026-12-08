@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from models.account import AccountCreate, AccountOperation, AccountTransfer
 from models.custom import CustomUser
@@ -13,6 +14,8 @@ from repositories.account import (
     transfer_money,
 )
 from auth.user import get_current_user
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     tags=["Account Management"],
@@ -78,6 +81,7 @@ def deposit_endpoint(
     try:
         compte = deposit_money(account_id, operation.amount)
     except MontantInvalideError as exc:
+        logger.warning("Depot refuse compte %s montant %s : %s", account_id, operation.amount, exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     return {
@@ -101,8 +105,10 @@ def withdraw_endpoint(
     try:
         compte = withdraw_money(account_id, operation.amount)
     except MontantInvalideError as exc:
+        logger.warning("Retrait refuse compte %s montant %s : %s", account_id, operation.amount, exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     except SoldeInsuffisantError as exc:
+        logger.warning("Retrait refuse compte %s montant %s : %s", account_id, operation.amount, exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     return {
@@ -131,8 +137,10 @@ def transfer_endpoint(
             payload.description,
         )
     except (MontantInvalideError, SoldeInsuffisantError, TransfertInvalideError) as exc:
+        logger.warning("Virement refuse %s -> %s montant %s : %s", payload.from_account_id, payload.to_account_id, payload.amount, exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     except (KeyError, ValueError):
+        logger.warning("Virement refuse : devise non supportee %s -> %s", payload.from_account_id, payload.to_account_id)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported currency for exchange rate")
 
     return {
