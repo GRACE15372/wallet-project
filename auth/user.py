@@ -1,3 +1,6 @@
+import sqlite3
+from dependencies.exceptions import DuplicateEmailError
+from datetime import datetime, timezone
 from models.custom import CustomUser, CustomUserCreate, CustomUserUpdate
 from dependencies.helpers import (
     verify_password, 
@@ -30,21 +33,27 @@ def get_current_user(token: str = Depends(auth2_scheme)) -> CustomUser:
 
 def create_user(user: CustomUserCreate) -> CustomUser:
     hashed_password = hash_password(user.password)
+    created_at = datetime.now(timezone.utc).isoformat()
+
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute(
-        "INSERT INTO users (username, email, hashed_password, created_at) VALUES (?, ?, ?, ?)",
-        (user.username, user.email, hashed_password, user.created_at),
-    )
-    conn.commit()
-    user_id = cursor.lastrowid
-    conn.close()
+    try:
+        cursor.execute(
+            "INSERT INTO users (username, email, hashed_password, created_at) VALUES (?, ?, ?, ?)",
+            (user.username, user.email, hashed_password, created_at),
+        )
+        conn.commit()
+        user_id = cursor.lastrowid
+    except sqlite3.IntegrityError as exc:
+        raise DuplicateEmailError(user.email) from exc
+    finally:
+        conn.close()
+
     return CustomUser(
         user_id=user_id,
         username=user.username,
         email=user.email,
-        created_at=user.created_at,
-        updated_at=None,
+        created_at=created_at,
     )
 
 def login_user(email: str, password: str) -> CustomUser | None:

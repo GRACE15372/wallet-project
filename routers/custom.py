@@ -1,3 +1,4 @@
+from dependencies.exceptions import DuplicateEmailError
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Annotated
 from models.custom import (
@@ -21,7 +22,13 @@ router = APIRouter(
 
 @router.post(f"/register")
 def register_user(user: CustomUserCreate):
-    created_user = create_user(user)
+    try:
+         created_user = create_user(user)
+    except DuplicateEmailError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already registered",
+        )
     return {"message": "User registered successfully", "user": created_user}
 
 
