@@ -8,3 +8,12 @@ venv1/
 database.db
 wallet.db
 
+.venv/
+env/
+.pytest_cache/
+*.db
+
+.venv/
+env/
+.pytest_cache/
+*.db
