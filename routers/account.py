@@ -1,5 +1,7 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
 from models.account import AccountCreate, AccountOperation, AccountTransfer
 from models.custom import CustomUser
 from models.domain import MontantInvalideError, SoldeInsuffisantError
@@ -12,10 +14,15 @@ from repositories.account import (
     deposit_money,
     withdraw_money,
     transfer_money,
+    get_transactions,
 )
-from auth.user import get_current_user
+from auth.user import get_current_user, get_current_user_optional, get_user_by_id
+from dependencies.helpers import decode_access_token
+from dependencies.exceptions import JWTException
 
 logger = logging.getLogger(__name__)
+
+templates = Jinja2Templates(directory="templates")
 
 router = APIRouter(
     tags=["Account Management"],
@@ -156,5 +163,50 @@ def transfer_endpoint(
             "converted_amount": montant_converti,
         },
     }
+
+
+@router.get("/{account_id}/statement", response_class=HTMLResponse)
+def statement_page(
+    request: Request,
+    account_id: int,
+    token: str | None = None,
+    current_user: CustomUser | None = Depends(get_current_user_optional),
+):
+    # Le token peut venir du header Authorization OU du parametre ?token=...
+    if current_user is None and token:
+        try:
+            payload = decode_access_token(token)
+            current_user = get_user_by_id(payload.get("user_id"))
+        except JWTException:
+            current_user = None
+
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    account = get_account_by_id(account_id)
+    if account is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    if account.user_id != current_user.user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is not yours.")
+
+    transactions = get_transactions(account_id)
+    credits = sum(t["amount"] for t in transactions if t["transaction_type"] in ("deposit", "transfer_in"))
+    debits = sum(t["amount"] for t in transactions if t["transaction_type"] in ("withdrawal", "transfer_out"))
+
+    return templates.TemplateResponse(
+        request=request,
+        name="releve.html",
+        context={
+            "account": account,
+            "transactions": transactions,
+            "client": current_user,
+            "credits": credits,
+            "debits": debits,
+        },
+    )
     
 

@@ -14,6 +14,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from dependencies.exceptions import DuplicateEmailError, JWTException
 
 auth2_scheme = OAuth2PasswordBearer(tokenUrl="/custom/login")
+auth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/custom/login", auto_error=False)
 
 def get_current_user(token: str = Depends(auth2_scheme)) -> CustomUser:
     try:
@@ -42,6 +43,21 @@ def get_current_user(token: str = Depends(auth2_scheme)) -> CustomUser:
         )
 
     return user
+
+
+def get_current_user_optional(token: str | None = Depends(auth2_scheme_optional)) -> CustomUser | None:
+    """Comme get_current_user, mais renvoie None au lieu de 401 (page HTML)."""
+    if token is None:
+        return None
+    try:
+        payload = decode_access_token(token)
+    except JWTException:
+        return None
+
+    user_id = payload.get("user_id")
+    if user_id is None:
+        return None
+    return get_user_by_id(user_id)
 
 
 def create_user(user: CustomUserCreate) -> CustomUser:

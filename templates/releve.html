@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Releve du compte {{ account.account_id }}</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; background: #f4f6f8; color: #1f2933; margin: 0; padding: 2rem; }
+    h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+    .meta { color: #616e7c; margin: 0 0 1.5rem; }
+    .card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-wrap: wrap; gap: 2rem; }
+    .card div span { display: block; color: #616e7c; font-size: .8rem; text-transform: uppercase; }
+    .card div strong { font-size: 1.1rem; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    th, td { padding: .65rem .8rem; text-align: left; border-bottom: 1px solid #e4e7eb; font-size: .9rem; }
+    th { background: #eef2f6; text-transform: uppercase; font-size: .75rem; letter-spacing: .04em; color: #52606d; }
+    tr:last-child td { border-bottom: none; }
+    .credit { color: #0b7a3e; font-weight: 600; }
+    .debit  { color: #b42318; font-weight: 600; }
+    .totaux { margin-top: 1rem; color: #52606d; font-size: .9rem; }
+    .vide { text-align: center; color: #9aa5b1; padding: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Releve de compte</h1>
+  <p class="meta">{{ client.username }} &mdash; {{ client.email }}</p>
+
+  <div class="card">
+    <div><span>Compte</span><strong>N&deg; {{ account.account_id }}</strong></div>
+    <div><span>Type</span><strong>{{ account.account_type.value }}</strong></div>
+    <div><span>Devise</span><strong>{{ account.devise }}</strong></div>
+    <div><span>Solde actuel</span><strong>{{ "%.2f"|format(account.balance) }} {{ account.devise }}</strong></div>
+    <div><span>Ou le</span><strong>{{ account.created_at }}</strong></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Type</th>
+        <th>Montant</th>
+        <th>Solde apres</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in transactions %}
+      {% set entree = t.transaction_type in ("deposit", "transfer_in") %}
+      <tr>
+        <td>{{ t.created_at[:19] }}</td>
+        <td>{{ t.transaction_type }}</td>
+        <td class="{{ 'credit' if entree else 'debit' }}">
+          {{ "+" if entree else "-" }}{{ "%.2f"|format(t.amount) }} {{ account.devise }}
+        </td>
+        <td>{{ "%.2f"|format(t.balance_after) }} {{ account.devise }}</td>
+        <td>{{ t.description or "" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="vide">Aucune transaction pour l'instant.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="totaux">
+    Total credits : <strong>{{ "%.2f"|format(credits) }} {{ account.devise }}</strong>
+    &nbsp;&middot;&nbsp;
+    Total debits : <strong>{{ "%.2f"|format(debits) }} {{ account.devise }}</strong>
+  </p>
+</body>
+</html>

@@ -221,6 +221,18 @@ def withdraw_money(account_id: int, amount: float) -> Compte:
         conn.close()
 
 
+def get_transactions(account_id: int) -> list[dict]:
+    conn = get_db_connection()
+    rows = conn.execute(
+        """SELECT * FROM transactions
+           WHERE account_id = ?
+           ORDER BY created_at DESC, transaction_id DESC""",
+        (account_id,),
+    ).fetchall()
+    conn.close()
+    return rows
+
+
 def transfer_money(
     from_account_id: int,
     to_account_id: int,
