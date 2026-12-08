@@ -23,25 +23,13 @@ router = APIRouter(
 @router.post(f"/register")
 def register_user(user: CustomUserCreate):
     try:
-         created_user = create_user(user)
+      created_user = create_user(user)
     except DuplicateEmailError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Email already registered",
         )
     return {"message": "User registered successfully", "user": created_user}
-
-
-# @router.post(f"/login")
-# def login_user_endpoint(credentials: CustomUserLogin):
-#     email = credentials.email
-#     password = credentials.password
-#     user = login_user(email, password)
-#     if user:
-#         token = user.get("access_token")
-#         return {"message": "Login successful", "access_token": token, "token_type": "bearer"}
-#     else:
-#         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid email or password")
 
 
 @router.post(f"/login")
@@ -53,7 +41,7 @@ def login_user_endpoint(form_data: Annotated[OAuth2PasswordRequestForm, Depends(
         token = user.get("access_token")
         return {"message": "Login successful", "access_token": token, "token_type": "bearer"}
     else:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid email or password")
+        raise HTTPException(status_code = status.HTTP_401_UNAUTHORIZED, detail = "Invalid email or password", headers = {"WWW-Authenticate": "Bearer"},)
 
 
 @router.put(f"/update")

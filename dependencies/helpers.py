@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
 from jose import JWTError, jwt
@@ -15,6 +16,9 @@ INTEREST_RATE = float(os.getenv("INTEREST_RATE", 1.5))
 
 EXCHANGE_RATE = os.getenv("EXCHANGE_RATE_URL")
 
+if not SECRET_KEY or not ALGORITHM :
+    raise RuntimeError("SECRET_KEY and ALGORITHM must be defined in .env")
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:
@@ -26,9 +30,9 @@ def verify_password(password: str, hashed_password: str) -> bool:
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=15)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=60)
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt

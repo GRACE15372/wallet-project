@@ -11,24 +11,37 @@ from dependencies.helpers import (
 from dependencies.database import get_db_connection
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from dependencies.exceptions import DuplicateEmailError, JWTException
 
 auth2_scheme = OAuth2PasswordBearer(tokenUrl="/custom/login")
 
 def get_current_user(token: str = Depends(auth2_scheme)) -> CustomUser:
     try:
         payload = decode_access_token(token)
-        print(payload)
-        user_id: int = payload.get("user_id")
-        if user_id is None:
-            raise HTTPException(status_code=401, detail="Invalid token")
-        else:
-            user = get_user_by_id(user_id)
-            if user is None:
-                raise HTTPException(status_code=401, detail="User not found")
-            return user
-        
-    except Exception:
-        raise HTTPException(status_code=403, detail="Not authorized to access this resource")
+    except JWTException:
+        raise HTTPException(
+            status_code = 401,
+            detail = "Invalid or expired token",
+            headers = {"WWW-Authenticate": "Bearer"},
+        )
+
+    user_id = payload.get("user_id")
+    if user_id is None:
+        raise HTTPException(
+            status_code = 401,
+            detail = "Invalid token",
+            headers = {"WWW-Authenticate": "Bearer"},
+        )
+
+    user = get_user_by_id(user_id)
+    if user is None:
+        raise HTTPException(
+            status_code = 401,
+            detail = "User not found",
+            headers = {"WWW-Authenticate": "Bearer"},
+        )
+
+    return user
 
 
 def create_user(user: CustomUserCreate) -> CustomUser:
@@ -88,7 +101,7 @@ def update_user(user_id: int, user_update: CustomUserUpdate) -> CustomUser | Non
     updated_username = user_update.username or existing_user["username"]
     updated_email = user_update.email or existing_user["email"]
     updated_password = hash_password(user_update.password) if user_update.password else existing_user["hashed_password"]
-    updated_at = user_update.updated_at or existing_user["updated_at"]
+    updated_at = datetime.now(timezone.utc).isoformat()
 
     # Update the user in the database
     cursor.execute(
