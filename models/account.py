@@ -37,3 +37,7 @@ class CheckingAccount(Account):
     class Config:
         # orm_mode = True
         from_attributes = True
+
+
+class AccountOperation(BaseModel):
+    amount: float = Field(..., description="Montant de l'operation (strictement positif)")

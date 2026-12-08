@@ -31,6 +31,7 @@ def initialize_database():
             user_id INTEGER NOT NULL,
             account_type TEXT NOT NULL,
             balance REAL NOT NULL DEFAULT 0.0,
+            devise TEXT NOT NULL DEFAULT 'XOF',
             created_at TEXT NOT NULL,
             updated_at TEXT,
             FOREIGN KEY (user_id) REFERENCES users (user_id)
@@ -38,19 +39,26 @@ def initialize_database():
         """
     )
 
-    # # Create transactions table
-    # cursor.execute(
-    #     """
-    #     CREATE TABLE IF NOT EXISTS transactions (
-    #         transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    #         wallet_id INTEGER NOT NULL,
-    #         amount REAL NOT NULL,
-    #         transaction_type TEXT NOT NULL CHECK(transaction_type IN ('credit', 'debit')),
-    #         created_at TEXT NOT NULL,
-    #         FOREIGN KEY (wallet_id) REFERENCES wallets (wallet_id)
-    #     )
-    #     """
-    # )
+    # Petite migration : ajoute "devise" aux bases deja creees
+    colonnes = [row["name"] for row in cursor.execute("PRAGMA table_info(accounts)")]
+    if "devise" not in colonnes:
+        cursor.execute("ALTER TABLE accounts ADD COLUMN devise TEXT NOT NULL DEFAULT 'XOF'")
 
+    # Create transactions table
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS transactions (
+            transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL,
+            transaction_type TEXT NOT NULL
+                CHECK(transaction_type IN ('deposit', 'withdrawal', 'transfer_in', 'transfer_out')),
+            amount REAL NOT NULL,
+            balance_after REAL NOT NULL,
+            description TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (account_id) REFERENCES accounts (account_id)
+        )
+        """
+    )
     conn.commit()
     conn.close()

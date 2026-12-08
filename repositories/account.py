@@ -1,13 +1,47 @@
+from datetime import datetime, timezone
 from models.account import (
-    Account, 
-    AccountType, 
-    SavingsAccount, 
-    CheckingAccount, 
+    Account,
+    AccountType,
+    SavingsAccount,
+    CheckingAccount,
     AccountCreate,
-    datetime
 )
 from dependencies.database import get_db_connection
 from dependencies.helpers import OVERDRAFT_LIMIT, INTEREST_RATE
+from dependencies.exceptions import AccountNotFoundError
+from models.domain import Compte, CompteCourant, CompteEpargne
+
+
+def _row_to_compte(row: dict) -> Compte:
+    if row["account_type"] == AccountType.CHECKING.value:
+        return CompteCourant(
+            account_id=row["account_id"],
+            user_id=row["user_id"],
+            devise=row["devise"],
+            solde=row["balance"],
+            decouvert=OVERDRAFT_LIMIT,
+        )
+    return CompteEpargne(
+        account_id=row["account_id"],
+        user_id=row["user_id"],
+        devise=row["devise"],
+        solde=row["balance"],
+        taux_interet=INTEREST_RATE,
+    )
+
+
+def _save_operation(conn, compte: Compte, operation: str, amount: float, description: str | None = None) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "UPDATE accounts SET balance = ?, updated_at = ? WHERE account_id = ?",
+        (compte.solde, now, compte.account_id),
+    )
+    conn.execute(
+        """INSERT INTO transactions
+           (account_id, transaction_type, amount, balance_after, description, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (compte.account_id, operation, amount, compte.solde, description, now),
+    )
 
 
 def create_account(account: AccountCreate) -> Account:
@@ -129,3 +163,47 @@ def remove_account(user_id: int, account_id: int):
     deleted = cursor.rowcount > 0
 
     return deleted
+
+
+def deposit_money(account_id: int, amount: float) -> Compte:
+    conn = get_db_connection()
+    try:
+        row = conn.execute(
+            "SELECT * FROM accounts WHERE account_id = ?", (account_id,)
+        ).fetchone()
+        if row is None:
+            raise AccountNotFoundError(account_id)
+
+        compte = _row_to_compte(row)
+        compte.deposer(amount)
+
+        _save_operation(conn, compte, "deposit", amount)
+        conn.commit()
+        return compte
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def withdraw_money(account_id: int, amount: float) -> Compte:
+    conn = get_db_connection()
+    try:
+        row = conn.execute(
+            "SELECT * FROM accounts WHERE account_id = ?", (account_id,)
+        ).fetchone()
+        if row is None:
+            raise AccountNotFoundError(account_id)
+
+        compte = _row_to_compte(row)
+        compte.retirer(amount)
+
+        _save_operation(conn, compte, "withdrawal", amount)
+        conn.commit()
+        return compte
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
