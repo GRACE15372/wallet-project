@@ -1,7 +1,11 @@
+import os
 from sqlite3 import connect, Connection
 
+
 def get_db_connection() -> Connection:
-    conn = connect("wallet.db")
+    # WALLET_DB permet aux tests d'utiliser une base temporaire.
+    db_path = os.getenv("WALLET_DB", "wallet.db")
+    conn = connect(db_path)
     conn.row_factory = lambda cursor, row: {col[0]: row[idx] for idx, col in enumerate(cursor.description)}
     return conn
 
