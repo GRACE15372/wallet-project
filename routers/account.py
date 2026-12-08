@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from models.account import AccountCreate, AccountOperation
+from models.account import AccountCreate, AccountOperation, AccountTransfer
 from models.custom import CustomUser
 from models.domain import MontantInvalideError, SoldeInsuffisantError
+from dependencies.exceptions import TransfertInvalideError
 from repositories.account import (
     create_account,
     get_account_by_id,
@@ -9,6 +10,7 @@ from repositories.account import (
     remove_account,
     deposit_money,
     withdraw_money,
+    transfer_money,
 )
 from auth.user import get_current_user
 
@@ -106,6 +108,45 @@ def withdraw_endpoint(
     return {
         "message": "Withdrawal successful",
         "data": {"account_id": compte.account_id, "balance": compte.solde, "devise": compte.devise},
+    }
+
+
+@router.post("/transfer")
+def transfer_endpoint(
+    payload: AccountTransfer,
+    current_user: CustomUser = Depends(get_current_user),
+):
+    source = get_account_by_id(payload.from_account_id)
+    destination = get_account_by_id(payload.to_account_id)
+    if source is None or destination is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    if source.user_id != current_user.user_id or destination.user_id != current_user.user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only transfer between your own accounts.")
+
+    try:
+        src, dst, montant_converti = transfer_money(
+            payload.from_account_id,
+            payload.to_account_id,
+            payload.amount,
+            payload.description,
+        )
+    except (MontantInvalideError, SoldeInsuffisantError, TransfertInvalideError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except (KeyError, ValueError):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported currency for exchange rate")
+
+    return {
+        "message": "Transfer successful",
+        "data": {
+            "from_account_id": src.account_id,
+            "from_balance": src.solde,
+            "from_devise": src.devise,
+            "to_account_id": dst.account_id,
+            "to_balance": dst.solde,
+            "to_devise": dst.devise,
+            "amount": payload.amount,
+            "converted_amount": montant_converti,
+        },
     }
     
 

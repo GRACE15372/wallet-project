@@ -16,3 +16,7 @@ class AccountNotFoundError(Exception):
     def __init__(self, account_id: int):
         self.account_id = account_id
         super().__init__(f"Account not found: {account_id}")
+
+
+class TransfertInvalideError(Exception):
+    """Le virement est invalide (meme compte, devise inconnue...)."""

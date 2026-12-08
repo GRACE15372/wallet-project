@@ -8,8 +8,9 @@ from models.account import (
 )
 from dependencies.database import get_db_connection
 from dependencies.helpers import OVERDRAFT_LIMIT, INTEREST_RATE
-from dependencies.exceptions import AccountNotFoundError
-from models.domain import Compte, CompteCourant, CompteEpargne
+from dependencies.exceptions import AccountNotFoundError, TransfertInvalideError
+from models.domain import Compte, CompteCourant, CompteEpargne, MontantInvalideError
+from services.exchange import get_rate
 
 
 def _row_to_compte(row: dict) -> Compte:
@@ -49,8 +50,8 @@ def create_account(account: AccountCreate) -> Account:
     cursor = conn.cursor()
     created_at = str(datetime.now())
     cursor.execute(
-        "INSERT INTO accounts (user_id, account_type, balance, created_at) VALUES (?, ?, ?, ?)",
-        (account.user_id, account.account_type.value, account.balance, created_at),
+        "INSERT INTO accounts (user_id, account_type, balance, devise, created_at) VALUES (?, ?, ?, ?, ?)",
+        (account.user_id, account.account_type.value, account.balance, account.devise, created_at),
     )
     conn.commit()
     account_id = cursor.lastrowid
@@ -62,6 +63,7 @@ def create_account(account: AccountCreate) -> Account:
             user_id=account.user_id,
             account_type=account.account_type,
             balance=account.balance,
+            devise=account.devise,
             created_at=created_at,
             interest_rate=INTEREST_RATE
         )
@@ -74,6 +76,7 @@ def create_account(account: AccountCreate) -> Account:
             user_id=account.user_id,
             account_type=account.account_type,
             balance=account.balance,
+            devise=account.devise,
             created_at=created_at,
             overdraft_limit=OVERDRAFT_LIMIT
         )
@@ -98,6 +101,7 @@ def get_account_by_id(account_id: int) -> Account | None:
             user_id=account_row["user_id"],
             account_type=account_row["account_type"],
             balance=account_row["balance"],
+            devise=account_row["devise"],
             created_at=account_row["created_at"],
             interest_rate=INTEREST_RATE
         )
@@ -109,6 +113,7 @@ def get_account_by_id(account_id: int) -> Account | None:
             user_id=account_row["user_id"],
             account_type=account_row["account_type"],
             balance=account_row["balance"],
+            devise=account_row["devise"],
             created_at=account_row["created_at"],
             overdraft_limit=OVERDRAFT_LIMIT
         )
@@ -132,6 +137,7 @@ def get_my_accounts(user_id: int) -> list[Account]:
                 user_id=account_row["user_id"],
                 account_type=account_row["account_type"],
                 balance=account_row["balance"],
+                devise=account_row["devise"],
                 created_at=account_row["created_at"],
                 interest_rate=INTEREST_RATE
             )
@@ -143,6 +149,7 @@ def get_my_accounts(user_id: int) -> list[Account]:
                 user_id=account_row["user_id"],
                 account_type=account_row["account_type"],
                 balance=account_row["balance"],
+                devise=account_row["devise"],
                 created_at=account_row["created_at"],
                 overdraft_limit=OVERDRAFT_LIMIT
             )
@@ -202,6 +209,56 @@ def withdraw_money(account_id: int, amount: float) -> Compte:
         _save_operation(conn, compte, "withdrawal", amount)
         conn.commit()
         return compte
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def transfer_money(
+    from_account_id: int,
+    to_account_id: int,
+    amount: float,
+    description: str | None = None,
+) -> tuple[Compte, Compte, float]:
+    if from_account_id == to_account_id:
+        raise TransfertInvalideError("On ne peut pas virer vers le meme compte.")
+
+    conn = get_db_connection()
+    try:
+        from_row = conn.execute(
+            "SELECT * FROM accounts WHERE account_id = ?", (from_account_id,)
+        ).fetchone()
+        to_row = conn.execute(
+            "SELECT * FROM accounts WHERE account_id = ?", (to_account_id,)
+        ).fetchone()
+        if from_row is None:
+            raise AccountNotFoundError(from_account_id)
+        if to_row is None:
+            raise AccountNotFoundError(to_account_id)
+
+        source = _row_to_compte(from_row)
+        destination = _row_to_compte(to_row)
+
+        taux = get_rate(source.devise, destination.devise)
+        montant_converti = round(amount * taux, 2)
+        if montant_converti <= 0:
+            raise MontantInvalideError("Le montant converti est trop petit.")
+
+        source.retirer(amount)
+        destination.deposer(montant_converti)
+
+        _save_operation(
+            conn, source, "transfer_out", amount,
+            description or f"Virement vers le compte {to_account_id}",
+        )
+        _save_operation(
+            conn, destination, "transfer_in", montant_converti,
+            description or f"Virement du compte {from_account_id}",
+        )
+        conn.commit()
+        return source, destination, montant_converti
     except Exception:
         conn.rollback()
         raise

@@ -14,7 +14,7 @@ ALGORITHM = os.getenv("ALGORITHM")
 OVERDRAFT_LIMIT = float(os.getenv("OVERDRAFT_LIMIT", 100.0))
 INTEREST_RATE = float(os.getenv("INTEREST_RATE", 1.5))
 
-EXCHANGE_RATE = os.getenv("EXCHANGE_RATE_URL")
+EXCHANGE_RATE_URL = os.getenv("EXCHANGE_RATE_URL", "https://open.er-api.com/v6/latest")
 
 if not SECRET_KEY or not ALGORITHM :
     raise RuntimeError("SECRET_KEY and ALGORITHM must be defined in .env")
