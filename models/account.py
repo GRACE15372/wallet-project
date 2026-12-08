@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
 from enum import Enum
 
@@ -21,24 +21,17 @@ class Account(BaseModel):
     devise: str = "XOF"
     created_at: datetime
 
-    class Config:
-        # orm_mode = True
-        from_attributes = True
+    # Pydantic V2 : remplace l'ancien "class Config".
+    # from_attributes permet de construire un modele depuis un objet (ex. une ligne SQL).
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SavingsAccount(Account):
     interest_rate: float
 
-    class Config:
-        # orm_mode = True
-        from_attributes = True
 
 class CheckingAccount(Account):
     overdraft_limit: float
-
-    class Config:
-        # orm_mode = True
-        from_attributes = True
 
 
 class AccountOperation(BaseModel):
