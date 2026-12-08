@@ -8,8 +8,18 @@ from models.account import (
     AccountCreate,
 )
 from dependencies.database import get_db_connection
-from dependencies.helpers import OVERDRAFT_LIMIT, INTEREST_RATE
-from dependencies.exceptions import AccountNotFoundError, TransfertInvalideError
+from dependencies.helpers import (
+    OVERDRAFT_LIMIT,
+    INTEREST_RATE,
+    DAILY_WITHDRAWAL_LIMIT,
+    MIN_BALANCE,
+)
+from dependencies.exceptions import (
+    AccountNotFoundError,
+    TransfertInvalideError,
+    PlafondDepasseError,
+    SoldeMinimumError,
+)
 from models.domain import Compte, CompteCourant, CompteEpargne, MontantInvalideError
 from services.exchange import get_rate
 
@@ -210,6 +220,27 @@ def withdraw_money(account_id: int, amount: float) -> Compte:
         compte = _row_to_compte(row)
         compte.retirer(amount)
 
+        # Extension E2 : plafond journalier de retrait
+        deja_retire = _daily_withdrawn(conn, account_id)
+        if deja_retire + amount > DAILY_WITHDRAWAL_LIMIT:
+            logger.warning(
+                "ALERTE plafond journalier compte %s : deja %s + demande %s > plafond %s",
+                account_id, deja_retire, amount, DAILY_WITHDRAWAL_LIMIT,
+            )
+            raise PlafondDepasseError(
+                f"Plafond de retrait journalier depasse ({DAILY_WITHDRAWAL_LIMIT} {compte.devise})."
+            )
+
+        # Extension E2 : solde minimum (comptes epargne uniquement)
+        if isinstance(compte, CompteEpargne) and compte.solde < MIN_BALANCE:
+            logger.warning(
+                "ALERTE solde minimum compte %s : solde apres retrait %s < minimum %s",
+                account_id, compte.solde, MIN_BALANCE,
+            )
+            raise SoldeMinimumError(
+                f"Le solde minimum de {MIN_BALANCE} {compte.devise} doit rester sur le compte."
+            )
+
         _save_operation(conn, compte, "withdrawal", amount)
         conn.commit()
         logger.info("Retrait compte %s : -%s %s (solde=%s)", compte.account_id, amount, compte.devise, compte.solde)
@@ -219,6 +250,17 @@ def withdraw_money(account_id: int, amount: float) -> Compte:
         raise
     finally:
         conn.close()
+
+
+def _daily_withdrawn(conn, account_id: int) -> float:
+    """Somme des retraits deja faits aujourd'hui (UTC) sur ce compte."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    row = conn.execute(
+        """SELECT COALESCE(SUM(amount), 0) AS total FROM transactions
+           WHERE account_id = ? AND transaction_type = 'withdrawal' AND created_at LIKE ?""",
+        (account_id, f"{today}%"),
+    ).fetchone()
+    return float(row["total"])
 
 
 def get_transactions(account_id: int) -> list[dict]:
@@ -264,6 +306,17 @@ def transfer_money(
             raise MontantInvalideError("Le montant converti est trop petit.")
 
         source.retirer(amount)
+
+        # E2 : un virement depuis un compte epargne doit aussi laisser le solde minimum
+        if isinstance(source, CompteEpargne) and source.solde < MIN_BALANCE:
+            logger.warning(
+                "ALERTE solde minimum compte %s : solde apres virement %s < minimum %s",
+                source.account_id, source.solde, MIN_BALANCE,
+            )
+            raise SoldeMinimumError(
+                f"Le solde minimum de {MIN_BALANCE} {source.devise} doit rester sur le compte."
+            )
+
         destination.deposer(montant_converti)
 
         _save_operation(

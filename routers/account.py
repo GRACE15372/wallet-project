@@ -5,7 +5,11 @@ from fastapi.templating import Jinja2Templates
 from models.account import AccountCreate, AccountOperation, AccountTransfer
 from models.custom import CustomUser
 from models.domain import MontantInvalideError, SoldeInsuffisantError
-from dependencies.exceptions import TransfertInvalideError
+from dependencies.exceptions import (
+    TransfertInvalideError,
+    PlafondDepasseError,
+    SoldeMinimumError,
+)
 from repositories.account import (
     create_account,
     get_account_by_id,
@@ -117,6 +121,9 @@ def withdraw_endpoint(
     except SoldeInsuffisantError as exc:
         logger.warning("Retrait refuse compte %s montant %s : %s", account_id, operation.amount, exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except (PlafondDepasseError, SoldeMinimumError) as exc:
+        # L'alerte detaillee est deja ecrite dans le journal par le depot (ALERTE ...).
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     return {
         "message": "Withdrawal successful",
@@ -143,7 +150,7 @@ def transfer_endpoint(
             payload.amount,
             payload.description,
         )
-    except (MontantInvalideError, SoldeInsuffisantError, TransfertInvalideError) as exc:
+    except (MontantInvalideError, SoldeInsuffisantError, TransfertInvalideError, SoldeMinimumError) as exc:
         logger.warning("Virement refuse %s -> %s montant %s : %s", payload.from_account_id, payload.to_account_id, payload.amount, exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     except (KeyError, ValueError):

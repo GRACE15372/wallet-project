@@ -14,6 +14,10 @@ ALGORITHM = os.getenv("ALGORITHM")
 OVERDRAFT_LIMIT = float(os.getenv("OVERDRAFT_LIMIT", 100.0))
 INTEREST_RATE = float(os.getenv("INTEREST_RATE", 1.5))
 
+# Extension E2 - plafonds et alertes
+DAILY_WITHDRAWAL_LIMIT = float(os.getenv("DAILY_WITHDRAWAL_LIMIT", 200000.0))
+MIN_BALANCE = float(os.getenv("MIN_BALANCE", 5000.0))
+
 EXCHANGE_RATE_URL = os.getenv("EXCHANGE_RATE_URL", "https://open.er-api.com/v6/latest")
 
 if not SECRET_KEY or not ALGORITHM :

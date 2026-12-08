@@ -20,3 +20,11 @@ class AccountNotFoundError(Exception):
 
 class TransfertInvalideError(Exception):
     """Le virement est invalide (meme compte, devise inconnue...)."""
+
+
+class PlafondDepasseError(Exception):
+    """Le plafond de retrait journalier serait depasse (extension E2)."""
+
+
+class SoldeMinimumError(Exception):
+    """Le solde minimum du compte serait franchi (extension E2)."""
