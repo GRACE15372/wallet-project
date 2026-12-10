@@ -11,6 +11,11 @@ from fastapi.testclient import TestClient
 _TMP_DIR = tempfile.TemporaryDirectory()
 os.environ["WALLET_DB"] = str(Path(_TMP_DIR.name) / "test_wallet.db")
 
+# Un clone neuf n'a pas de .env (fichier local, non versionne).
+# On fournit donc des valeurs de test pour que pytest fonctionne partout.
+os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production")
+os.environ.setdefault("ALGORITHM", "HS256")
+
 from main import app  # noqa: E402
 
 

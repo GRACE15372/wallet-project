@@ -17,6 +17,12 @@ if (-not (Test-Path $python)) {
     exit 1
 }
 
+# Un clone neuf n'a pas de .env (fichier local, non versionne) : on part du modele.
+if (-not (Test-Path ".\.env") -and (Test-Path ".\.env.example")) {
+    Copy-Item ".\.env.example" ".\.env"
+    Write-Host ".env cree a partir de .env.example (mode demonstration)." -ForegroundColor Yellow
+}
+
 # 1) Arreter un ancien serveur qui occupe le port
 $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($listener) {

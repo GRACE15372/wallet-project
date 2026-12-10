@@ -187,7 +187,7 @@ Base wallet.db prete. Tables : accounts, transactions, users
 
 Le script arrête un éventuel ancien serveur, repart d'une base vide, crée le
 client **Ariane** et ses trois comptes, puis affiche l'URL Swagger, le token et
-l'URL du relevé.
+l'URL du relevé. Si `.env` n'existe pas, il le crée à partir de `.env.example`.
 
 Sans remise à zéro (on garde les comptes existants) :
 
