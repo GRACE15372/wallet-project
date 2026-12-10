@@ -195,6 +195,16 @@ Sans remise à zéro (on garde les comptes existants) :
 .\lancer_demo.ps1
 ```
 
+### Vérifier avant la démonstration
+
+```powershell
+.\verifier_demo.ps1
+```
+
+Ce contrôle ne modifie rien. Il vérifie : `.venv`, `8 passed`, le serveur, la
+connexion d'Ariane, ses comptes, et si les tests E2 sont réalisables (solde
+suffisant et quota du jour intact).
+
 ### Méthode manuelle
 
 ```bash
@@ -309,6 +319,7 @@ wallet-project/
 ├── main.py
 ├── init_db.py
 ├── lancer_demo.ps1
+├── verifier_demo.ps1
 ├── pytest.ini
 ├── requirements.txt
 ├── .env.example
