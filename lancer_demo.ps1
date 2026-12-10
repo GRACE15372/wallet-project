@@ -44,11 +44,13 @@ if ($Reset) {
     Write-Host "Base et journal remis a zero." -ForegroundColor Yellow
 }
 
-# 3) Demarrer le serveur dans une fenetre separee
-Start-Process -FilePath $python `
-    -ArgumentList "-m", "uvicorn", "main:app", "--port", $Port `
+# 3) Demarrer le serveur dans une fenetre separee qui RESTE ouverte.
+#    cmd /k : si uvicorn plante, la fenetre reste affichee avec l'erreur.
+Start-Process -FilePath "cmd.exe" `
+    -ArgumentList "/k", "`"$python`" -m uvicorn main:app --port $Port" `
     -WorkingDirectory $PSScriptRoot
-Write-Host "Serveur lance sur le port $Port (fenetre separee)."
+Write-Host "Serveur lance dans une fenetre separee." -ForegroundColor Yellow
+Write-Host "IMPORTANT : ne ferme pas cette fenetre, c'est elle qui fait tourner l'API." -ForegroundColor Yellow
 
 # 4) Attendre que le serveur reponde
 $base = "http://127.0.0.1:$Port"
