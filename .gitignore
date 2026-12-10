@@ -13,3 +13,6 @@ env/
 .pytest_cache/
 *.db
 logs/
+
+# dossier imbrique accidentel (ne jamais versionner)
+wallet-project/

@@ -179,6 +179,24 @@ Base wallet.db prete. Tables : accounts, transactions, users
 
 ## ▶️ Lancer l'application
 
+### Méthode rapide (Windows, recommandée pour la démonstration)
+
+```powershell
+.\lancer_demo.ps1 -Reset
+```
+
+Le script arrête un éventuel ancien serveur, repart d'une base vide, crée le
+client **Ariane** et ses trois comptes, puis affiche l'URL Swagger, le token et
+l'URL du relevé.
+
+Sans remise à zéro (on garde les comptes existants) :
+
+```powershell
+.\lancer_demo.ps1
+```
+
+### Méthode manuelle
+
 ```bash
 uvicorn main:app --reload
 ```
@@ -186,6 +204,9 @@ uvicorn main:app --reload
 - API : `http://127.0.0.1:8000`
 - Documentation Swagger : `http://127.0.0.1:8000/docs`
 - Documentation ReDoc : `http://127.0.0.1:8000/redoc`
+
+> Si le port 8000 est déjà occupé par un ancien processus, lancer
+> `uvicorn main:app --port 8001` et ouvrir `http://127.0.0.1:8001/docs`.
 
 ---
 
@@ -287,6 +308,8 @@ Couverture :
 wallet-project/
 ├── main.py
 ├── init_db.py
+├── lancer_demo.ps1
+├── pytest.ini
 ├── requirements.txt
 ├── .env.example
 ├── data/
@@ -301,8 +324,7 @@ wallet-project/
 │   ├── custom.py
 │   └── domain.py
 ├── repositories/
-│   ├── account.py
-│   └── custom.py
+│   └── account.py
 ├── routers/
 │   ├── account.py
 │   └── custom.py

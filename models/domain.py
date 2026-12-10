@@ -7,7 +7,7 @@ class SoldeInsuffisantError(Exception):
 
 
 class Compte:
-    def __init__(self, account_id: int, user_id: int, devise: str = "EUR", solde: float = 0.0):
+    def __init__(self, account_id: int, user_id: int, devise: str = "XOF", solde: float = 0.0):
         self.account_id = account_id
         self.user_id = user_id
         self.devise = devise
