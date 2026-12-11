@@ -195,6 +195,17 @@ Sans remise à zéro (on garde les comptes existants) :
 .\lancer_demo.ps1
 ```
 
+### Ouvrir le relevé pendant la démonstration
+
+```powershell
+.\ouvrir_releve.ps1            # relevé du compte 2
+.\ouvrir_releve.ps1 -Compte 1  # relevé du compte 1
+```
+
+Le script se connecte en Ariane, récupère un token frais et ouvre directement la
+page du relevé dans le navigateur. Pratique quand on ne veut pas copier le token
+à la main devant le jury. Option `-SansNavigateur` pour seulement afficher l'URL.
+
 ### Vérifier avant la démonstration
 
 ```powershell
@@ -320,6 +331,7 @@ wallet-project/
 ├── init_db.py
 ├── lancer_demo.ps1
 ├── verifier_demo.ps1
+├── ouvrir_releve.ps1
 ├── pytest.ini
 ├── requirements.txt
 ├── .env.example
